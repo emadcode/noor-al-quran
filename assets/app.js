@@ -92,19 +92,23 @@ function goRead(){
   const next=state.surah?{s:state.surah,a:state.selected||1}:state.resume||{s:1,a:1};
   navigate('reader',next.s,next.a);
 }
-function renderIndex(){
-  const raw=normalise($('surahSearch').value);
+function findSurahs(input,filter){
+  const raw=normalise(input);
   const value=raw.replace(/^سور[ةه]\s+/,'');
   const ref=value.match(/^(.+?)\s*(?::|：|\s+(?:ال)?اي[ةه]\s+)\s*(\d+)$/);
   const query=(ref?ref[1]:value).trim();
   const verse=ref?Number(ref[2]):null;
   const matches=SURAH_DATA.filter(s=>{
     const arName=normalise(s.ar);
-    if(state.filter!=='all'&&s.t!==state.filter)return false;
+    if(filter!=='all'&&s.t!==filter)return false;
     if(ref)return (arName===query||arName===query.replace(/ه$/,"ة"))||normalise(s.en)===query||String(s.n)===query;
     return !query||arName.includes(query)||arName.includes(query.replace(/ه$/,"ة"))||normalise(s.en).includes(query)||String(s.n)===query;
   });
   const items=matches.filter(s=>!ref||validVerse(s.n,verse));
+  return {ref,items,matches,verse};
+}
+function renderIndex(){
+  const {ref,items,matches,verse}=findSurahs($('surahSearch').value,state.filter);
   if(ref&&!items.length&&matches.length===1){
     $('surahList').innerHTML='<p class="empty-index" role="status">رقم الآية في سورة '+safe(matches[0].ar)+' من ١ إلى '+ar(matches[0].v)+'.</p>';
     return;
@@ -132,14 +136,54 @@ function refreshOverlay(){
 }
 function renderHome(){
   const recent=state.resume,s=recent?sInfo(recent.s):sInfo(1), quick=[1,2,18,36,55,67,112,114];
-  const heroArt='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="noor-pattern" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 0 36 20 56 28 36 36 28 56 20 36 0 28 20 20Z M28 12 44 28 28 44 12 28Z" fill="none" stroke="#628b75" stroke-opacity=".22" stroke-width=".8"/></pattern></defs><rect width="350" height="350" fill="url(#noor-pattern)"/><path d="M12 350V160Q12 63 172 13Q332 63 332 160V350" fill="#254e3e" stroke="#729883" stroke-width="1.2"/><path d="M31 350V166Q31 82 172 35Q313 82 313 166V350" fill="#173b34" stroke="#d5bd84" stroke-width="1.1" opacity=".9"/><path d="M172 67 201 110 251 121 231 166 251 211 201 222 172 265 143 222 93 211 113 166 93 121 143 110Z" fill="none" stroke="#bba373" stroke-width="1.1"/><path d="M172 120c-24-15-52-17-77-7v82c28-8 56-7 77 10 21-17 49-18 77-10v-82c-25-10-53-8-77 7Z" fill="#2b5848" stroke="#e2c995" stroke-width="2.3"/><path d="M172 120v85M108 137q32-10 51 7M108 153q32-10 51 7M108 169q32-10 51 7M236 137q-32-10-51 7M236 153q-32-10-51 7M236 169q-32-10-51 7" fill="none" stroke="#c8bd9b" stroke-width="1.8" stroke-linecap="round"/><circle cx="172" cy="87" r="3" fill="#d5bd84"/><path d="M67 270h210M107 281h130" stroke="#739381" stroke-width="1"/></svg>';
-  $('view').innerHTML='<header class="home-heading"><div><h1>نور القرآن</h1><p>اقرأ، استمع، وتدبّر على مهل.</p></div>'+button('index','فهرس السور','list','button-secondary mobile-only')+'</header>'+
-  '<section class="hero" aria-label="ابدأ القراءة"><div class="hero-content"><div class="eyebrow">'+icon('book-open')+' المصحف الإلكتروني</div><h2>مساحة لك مع كتاب الله</h2><p>قراءة واضحة بالخط العثماني، استماع إلى تلاوتك المفضلة، وتفسير ميسر لكل آية.</p><div class="hero-actions">'+button('resume',recent?'واصل القراءة':'ابدأ القراءة','book-open','button-primary')+button('reciters','القرّاء','headphones','button-secondary')+'</div></div><div class="hero-art">'+heroArt+'</div></section>'+
-  '<section class="home-section"><div class="section-head"><div><h2>موضع القراءة</h2><p>ارجع إلى آخر آية اخترتها على هذا الجهاز.</p></div></div><div class="continue-band"><div class="continue-icon">'+icon('book-marked')+'</div><div><strong>سورة '+safe(s.ar)+'</strong><small>'+ (recent?'الآية '+ar(recent.a)+' من '+ar(s.v):'لم تحفظ موضعًا بعد · ابدأ من الفاتحة')+'</small></div>'+button('resume',recent?'متابعة':'ابدأ','chevron-left','button-text')+'</div></section>'+
-  '<section class="home-section"><div class="section-head"><div><h2>انتقال سريع</h2><p>اختر سورة، أو استعرض الفهرس كاملًا.</p></div>'+button('index','جميع السور','chevron-left','button-text')+'</div><div class="quick-list">'+quick.map(n=>{const ch=sInfo(n);return '<button class="quick-row" data-action="surah" data-s="'+n+'"><span class="surah-index">'+ar(n)+'</span><span class="quick-name"><strong>سورة '+safe(ch.ar)+'</strong><small>'+ar(ch.v)+' آية · '+(ch.t==='Meccan'?'مكية':'مدنية')+'</small></span>'+icon('chevron-left')+'</button>'}).join('')+'</div></section>'+
+  const heroArt=`<svg viewBox="0 0 460 270" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#144545"/><stop offset=".58" stop-color="#5d9083"/><stop offset="1" stop-color="#f0c384"/></linearGradient>
+    <radialGradient id="haze"><stop stop-color="#ffd98f" stop-opacity=".64"/><stop offset="1" stop-color="#ffe4b4" stop-opacity="0"/></radialGradient>
+    <pattern id="noorStars" width="63" height="43" patternUnits="userSpaceOnUse"><circle cx="14" cy="12" r=".9" fill="#fff7cd"/><circle cx="46" cy="28" r=".6" fill="#fff"/></pattern>
+    <g id="minaret" fill="#103833"><path d="M-6 0V-94L-10 -105H-5V-128H-8L0 -158L8 -128H5V-105H10L6 -94V0Z"/><path fill="#f4d6a1" d="M-1 -124h2v14h-2zM-8 -103h16v2H-8z"/></g>
+    <pattern id="arcade" width="18" height="29" patternUnits="userSpaceOnUse"><path fill="#e5c693" d="M5 28V10Q5 6 9 3Q13 6 13 10V28Z"/></pattern>
+  </defs>
+  <rect width="460" height="270" fill="url(#dusk)"/><path d="M0 0H460V147H0Z" fill="url(#noorStars)"/>
+  <circle cx="122" cy="92" r="106" fill="url(#haze)"/><circle cx="122" cy="92" r="34" fill="#ffedc2"/>
+  <g stroke="#ffe6aa" opacity=".52" fill="none"><circle cx="122" cy="92" r="45"/><circle cx="122" cy="92" r="52" stroke-dasharray="1 5"/></g>
+  <path fill="#467368" d="M0 140L82 173L148 150L252 185L357 130L460 180V270H0Z"/>
+  <path fill="#29584e" d="M0 174Q72 153 170 207T460 180V270H0Z"/>
+  <g stroke="#163c35" stroke-width="1.7" fill="none"><path d="M182 66q6 0 9 5q3 -6 10 -6M207 53q5 0 7 4q3 -5 7 -5M222 77q5 0 7 4q3 -5 7 -5"/></g>
+  <use href="#minaret" transform="translate(57 227) scale(1.15)"/><use href="#minaret" transform="translate(281 227) scale(.89)"/>
+  <g fill="#103833"><path d="M0 216H308V270H0Z M103 217V195H229V217 M107 195C93 147 158 146 166 115C174 146 239 147 225 195Z"/>
+  <path d="M67 219Q62 193 87 182Q110 194 106 219M225 219Q222 193 245 182Q270 194 265 219"/>
+  <path stroke="#103833" stroke-width="2" d="M166 119V104"/><path d="M165 96a6 6 0 1 0 6 9a6 6 0 0 1 -6 -9"/></g>
+  <path fill="url(#arcade)" opacity=".82" d="M72 218H266V257H72Z"/><path d="M0 215Q110 276 295 231T460 214V270H0Z" fill="#092e2b"/>
+  </svg>`;
+  $('view').innerHTML='<h1 class="sr-only">نور القرآن</h1>'+
+  '<section class="hero noor-dawn" aria-label="ابدأ القراءة"><div class="hero-content"><div class="eyebrow">'+icon('book-open')+(recent?'متابعة القراءة':'القرآن الكريم')+'</div><h2>سورة '+safe(s.ar)+'</h2><p>'+(recent?'الآية '+ar(recent.a)+' من '+ar(s.v):'مكية · ٧ آيات')+'</p><div class="hero-actions">'+button('resume',recent?'أكمل القراءة':'ابدأ القراءة','book-open','button-primary')+button('reciters','القرّاء','headphones','button-secondary')+'</div></div><div class="hero-art">'+heroArt+'</div></section>'+
+  '<section class="home-section noor-library"><div class="section-head"><h2 id="quickTitle">سور مختارة</h2>'+button('index','جميع السور','list','button-text')+'</div>'+
+  '<label class="search-field noor-query">'+icon('search')+'<input id="homeSearch" type="search" autocomplete="off" aria-label="ابحث عن سورة أو آية" placeholder="اسم السورة أو رقم الآية، مثل ٢:٢٥٥"></label>'+
+  '<div class="quick-list" id="homeResults"></div></section>'+
   '<section class="home-section quiet-note">'+icon('bookmark')+'<div><strong>احتفظ بآياتك المحفوظة</strong><p>احفظ موضع الآية بضغطة واحدة، وارجع إليها من قسم المحفوظات في أي وقت على هذا الجهاز.</p></div></section>'+
   '<section class="home-section reminder-strip"><div><span class="eyebrow">ذكر وتذكير</span><p id="reminderText" aria-live="polite">'+safe(REMINDERS[state.reminderIdx])+'</p></div>'+button('reminder','ذكر آخر','rotate-ccw','button-text')+'</section>'+
   '<p class="source-note">مصادر النص والتفسير: <a href="https://alquran.cloud/" target="_blank" rel="noopener noreferrer" lang="en">Al Quran Cloud</a> · التلاوات: <a href="https://everyayah.com/" target="_blank" rel="noopener noreferrer" lang="en">EveryAyah</a> · تطوير <a href="https://github.com/emadcode" target="_blank" rel="noopener noreferrer" lang="en">Emad Coder</a></p>';
+  const search=$('homeSearch'), results=$('homeResults');
+  function refresh(){
+    const q=search.value.trim();
+    const {items,verse,matches,ref}=q?findSurahs(q,'all'):{items:quick.map(n=>sInfo(n))};
+    $('quickTitle').textContent=q?'نتائج البحث · '+ar(items.length):'سور مختارة';
+    results.innerHTML=items.map(ch=>'<button type="button" class="quick-row" data-action="surah" data-s="'+ch.n+'" data-a="'+(verse||1)+'"><span class="surah-index">'+ar(ch.n)+'</span><span class="quick-name"><strong>'+safe(ch.ar)+'</strong><small>'+(ref?'الآية '+ar(verse):ar(ch.v)+' آية · '+(ch.t==='Meccan'?'مكية':'مدنية'))+'</small></span>'+icon('chevron-left')+'</button>').join('');
+    if(!items.length){
+      const empty=document.createElement('p');
+      empty.className='empty-index';empty.setAttribute('role','status');
+      empty.textContent=ref&&matches.length===1?'اختر آية من ١ إلى '+ar(matches[0].v)+' في سورة '+matches[0].ar:'لا توجد نتائج. جرّب اسم السورة أو رقمها.';
+      results.append(empty);
+    }
+  }
+  search.addEventListener('input',refresh);
+  search.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.isComposing&&results.querySelectorAll('button').length===1){
+      event.preventDefault();results.querySelector('button').click();
+    }
+  });
+  refresh();
 }
 function jsonFetch(url, controller){
   const timeout=setTimeout(()=>controller.abort(),18000);
