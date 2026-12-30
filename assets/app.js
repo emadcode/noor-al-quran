@@ -93,9 +93,23 @@ function goRead(){
   navigate('reader',next.s,next.a);
 }
 function renderIndex(){
-  const query=normalise($('surahSearch').value);
-  const items=SURAH_DATA.filter(s=>(state.filter==='all'||s.t===state.filter)&&(!query||normalise(s.ar).includes(query)||normalise(s.en).includes(query)||String(s.n)===query));
-  $('surahList').innerHTML=items.length?items.map(s=>'<button class="surah-row '+(state.view==='reader'&&state.surah===s.n?'active':'')+'" type="button" data-action="surah" data-s="'+s.n+'" '+(state.view==='reader'&&state.surah===s.n?'aria-current="page"':'')+'><span class="surah-index">'+ar(s.n)+'</span><span><strong>'+safe(s.ar)+'</strong><small lang="en" dir="ltr">'+safe(s.en)+'</small></span><span class="surah-meta">'+ar(s.v)+' آية<small>'+ (s.t==='Meccan'?'مكية':'مدنية')+'</small></span></button>').join(''):'<p class="empty-index">لا توجد سورة مطابقة. جرّب البحث بالاسم أو رقم السورة.</p>';
+  const raw=normalise($('surahSearch').value);
+  const value=raw.replace(/^سور[ةه]\s+/,'');
+  const ref=value.match(/^(.+?)\s*(?::|：|\s+(?:ال)?اي[ةه]\s+)\s*(\d+)$/);
+  const query=(ref?ref[1]:value).trim();
+  const verse=ref?Number(ref[2]):null;
+  const matches=SURAH_DATA.filter(s=>{
+    const arName=normalise(s.ar);
+    if(state.filter!=='all'&&s.t!==state.filter)return false;
+    if(ref)return (arName===query||arName===query.replace(/ه$/,"ة"))||normalise(s.en)===query||String(s.n)===query;
+    return !query||arName.includes(query)||arName.includes(query.replace(/ه$/,"ة"))||normalise(s.en).includes(query)||String(s.n)===query;
+  });
+  const items=matches.filter(s=>!ref||validVerse(s.n,verse));
+  if(ref&&!items.length&&matches.length===1){
+    $('surahList').innerHTML='<p class="empty-index" role="status">رقم الآية في سورة '+safe(matches[0].ar)+' من ١ إلى '+ar(matches[0].v)+'.</p>';
+    return;
+  }
+  $('surahList').innerHTML=items.length?items.map(s=>'<button class="surah-row '+(state.view==='reader'&&state.surah===s.n?'active':'')+'" type="button" data-action="surah" data-s="'+s.n+'" data-a="'+(verse??1)+'" '+(state.view==='reader'&&state.surah===s.n?'aria-current="page"':'')+'><span class="surah-index">'+ar(s.n)+'</span><span><strong>'+safe(s.ar)+'</strong><small lang="en" dir="ltr">'+safe(s.en)+'</small></span><span class="surah-meta">'+(ref?'الآية '+ar(verse):ar(s.v)+' آية')+'<small>'+ (s.t==='Meccan'?'مكية':'مدنية')+'</small></span></button>').join(''):'<p class="empty-index">لا توجد سورة مطابقة. جرّب اسم السورة أو رقمها أو مرجع آية مثل ٢:٢٥٥.</p>';
 }
 function openIndex(){
   if(!media.matches){$('surahSearch').focus();return;}
@@ -296,7 +310,15 @@ function setupEvents(){
       case 'choose-reciter':changeReciter(b.dataset.id);break;case 'font-down':changeFont(-2);break;case 'font-up':changeFont(2);break;
     }
   });
-  $('surahSearch').addEventListener('input',renderIndex);$('openIndex').addEventListener('click',openIndex);
+  const search=$('surahSearch');
+  search.placeholder='اسم السورة أو رقمها أو ٢:٢٥٥';
+  search.setAttribute('aria-label','ابحث باسم السورة أو رقمها أو مرجع الآية مثل ٢:٢٥٥');
+  search.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing)return;
+    const rows=$('surahList').querySelectorAll('.surah-row');
+    if(rows.length===1){event.preventDefault();rows[0].click();}
+  });
+  search.addEventListener('input',renderIndex);$('openIndex').addEventListener('click',openIndex);
   $('drawerBackdrop').addEventListener('click',()=>{if($('indexPanel').classList.contains('open'))closeIndex();else closeStudy()});
   $('themeButton').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
   $('repeatToggle').addEventListener('change',e=>{state.prefs.repeat=e.target.checked;write('noor_prefs',state.prefs)});
