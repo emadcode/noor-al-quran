@@ -45,3 +45,56 @@ html{scroll-padding-block-start:calc(var(--top) + 14px);scroll-padding-block-end
 .verse{padding-block:18px 13px}
 @media(max-width:820px){.view:has(.reader-toolbar){padding-block-start:16px}.chapter-banner{padding:17px 13px}.chapter-banner h1{font-size:38px}.verse{padding-block:15px 11px}}
 @media(max-width:480px){.hero-art{opacity:.2;left:-28px;width:58%}.hero{min-height:275px;padding-block:20px}.hero h2{font-size:28px}}
+
+/* Dawn reader */
+:root[data-theme="light"]{--paper:#f7f7f1;--panel:#fffefa;--ink:#103d36;--brand:#146455;--brand-soft:#e4f0e9;--line:#dae2da;--muted:#526860}
+.hero.noor-dawn{min-height:265px;grid-template-columns:minmax(0,1fr);background:#103833;padding:26px clamp(22px,4vw,48px);border-radius:18px;box-shadow:none}
+.noor-dawn .hero-art{inset:0 auto 0 0;width:60%;height:100%;opacity:1;pointer-events:none}
+.noor-dawn .hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 43%,#103833 100%)}
+.noor-dawn h2{font:400 clamp(38px,4.5vw,52px)/1.85 "Noor Quran",serif;max-width:none;margin:0;color:#fff9e8}
+.noor-dawn p{margin:0 0 16px;color:#e0eee5}
+.noor-dawn .eyebrow{color:#f1d69e;font-size:13px}
+.noor-dawn .hero-actions button{min-height:46px}
+.noor-dawn .button-primary{background:#f8dfaa}
+.noor-library{margin-top:23px}
+.noor-library .section-head{margin-bottom:10px}
+.noor-query{background:var(--panel);border-color:var(--line-strong);padding:0 18px;min-height:54px;margin-bottom:18px;border-radius:13px}
+.noor-query input{font-size:16px}
+.noor-query svg{width:21px;height:21px;color:var(--brand);flex-shrink:0}
+.noor-library .quick-list{background:none;border:none;gap:10px 14px}
+.noor-library .quick-row{min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:background .16s,border-color .16s}
+.noor-library .quick-row:is(:hover,:focus-visible){background:var(--brand-soft);border-color:var(--brand)}
+.noor-library .quick-name strong{font:400 23px/1.75 "Noor Quran",serif;color:var(--ink)}
+.noor-library .quick-name small,.surah-row .surah-meta{font-size:12px}
+.noor-library .surah-index{border:none;border-radius:50%;background:var(--brand-soft);font-size:14px;font-weight:600;width:42px;height:42px}
+.noor-library .empty-index{grid-column:1/-1}
+.surah-row strong{font-size:15px}
+.surah-row.active{border-inline-start:3px solid var(--brand)}
+.verses:not(.continuous) .verse.selected-verse{border-inline-start-color:var(--gold);background:var(--gold-soft)}
+.verses:not(.continuous) .verse.playing{border-inline-start-color:var(--brand);background:var(--brand-soft)}
+.verses:not(.continuous) .verse-number{width:44px;height:44px;font-size:15px}
+.verse-actions button{min-height:44px;min-width:44px}
+.verses:not(.continuous) .verse-text{line-height:2.35}
+@media(max-width:760px){
+ .hero.noor-dawn{min-height:235px;padding:20px}
+ .noor-dawn .hero-art{width:78%}
+ .noor-dawn .hero-art:after{background:linear-gradient(90deg,transparent 12%,#103833e8 69%,#103833),linear-gradient(transparent 55%,#103833cc)}
+ .noor-dawn h2{font-size:36px}
+ .noor-dawn .hero-actions{gap:7px}
+ .noor-dawn .hero-actions button{padding:9px 12px;font-size:13px}
+ .noor-query{padding:0 12px}
+ .noor-query input::placeholder{font-size:13px}
+ .noor-library .quick-row{padding:9px 12px}
+ .noor-library .quick-list{gap:8px}
+}
+@media(max-width:540px){
+ .noor-library .quick-list{grid-template-columns:minmax(0,1fr)}
+ .noor-dawn .hero-art svg{transform:translateX(-9%)}
+ .noor-dawn .hero-art{background:#103833}
+ .noor-dawn .hero-actions button{padding:8px 10px}
+ .noor-dawn .hero-actions button svg{width:17px;height:17px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .noor-dawn .hero-content{animation:noor-arrive .24s ease-out}
+ @keyframes noor-arrive{from{opacity:.45;transform:translateY(5px)}}
+}
