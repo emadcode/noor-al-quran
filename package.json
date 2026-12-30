@@ -1,0 +1,1 @@
+{"name":"noor-al-quran","version":"2.0.0","private":true,"description":"Static Arabic Quran reader with a reading-first UI","scripts":{"test":"node --test tests/reader.test.cjs"},"devDependencies":{"jsdom":"26.1.0"}}
